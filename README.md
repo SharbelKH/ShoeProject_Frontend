@@ -13,7 +13,39 @@ Login only redirects to the shoe page and shows a welcome message. It does not a
 
 ## Requirements and setup
 
-Use Node.js 24 and npm. If you installed Node through nvm:
+### First-time setup for partners
+
+1. Install Git and Node.js 24 LTS. npm is included with Node.js. You can use the official installer at https://nodejs.org/en/download or install Node through nvm if you already use it.
+2. Clone the frontend repository and enter its folder:
+
+```bash
+git clone https://github.com/SharbelKH/ShoeProject_Frontend.git
+cd ShoeProject_Frontend
+```
+
+3. Check your installed versions:
+
+```bash
+node --version
+npm --version
+```
+
+Node should show `v24.x.x`. If you use nvm, run `nvm install` and `nvm use` in the project folder; `.nvmrc` selects Node 24. If you used the Node installer, skip the nvm commands.
+
+4. Install the project dependencies and start the frontend:
+
+```bash
+npm ci
+npm run dev
+```
+
+5. Open the URL printed in the terminal, normally http://localhost:5173. Keep the terminal running while using the app. Press Ctrl+C to stop the server.
+
+To try the demo login, use `student@example.com` and `demo123`. Any valid email and non-empty password work; there is no real authentication yet. A backend or database is not needed.
+
+### Running the project again
+
+If you installed Node through nvm:
 
 ```bash
 nvm use
@@ -24,6 +56,18 @@ npm run dev
 Run these commands from the repository folder. Open the local URL printed by Vite, normally http://localhost:5173.
 
 For a fresh clone, `npm ci` can replace `npm install` to install the exact versions in `package-lock.json`. Each partner installs dependencies on their own computer; `node_modules` is not committed to Git.
+
+### Getting updates from GitHub
+
+After saving and committing your own changes, get the team's latest code:
+
+```bash
+git pull
+npm ci
+npm run dev
+```
+
+`npm ci` reinstalls the versions from the lock file, including any new dependencies added by your partners.
 
 ## Commands
 
