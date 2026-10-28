@@ -9,7 +9,7 @@ export default function Login() {
   function handleSubmit(event) {
     event.preventDefault();
     // Demo only: no credentials are checked, saved, or sent to a server.
-    navigate('/shoes', { state: { loginMessage: 'Demo login complete. Welcome to Shoe Store!' } });
+    navigate('/shoes', { state: { loginMessage: 'Welcome to Shoe Store!' } });
   }
 
   return (
@@ -18,7 +18,6 @@ export default function Login() {
         <div className="card">
           <div className="card-body p-4">
             <h1 className="h3 mb-3">Login</h1>
-            <p className="text-muted">Demo only. Use a sample email and any password.</p>
             <form onSubmit={handleSubmit}>
               <div className="mb-3">
                 <label htmlFor="email" className="form-label">Email</label>
