@@ -11,7 +11,7 @@ export default function ProtectedRoute() {
   if (status === 'error') return (
     <div className="alert alert-warning">
       <h1 className="h3">Login required</h1>
-      <p>We could not verify your session. Please log in to view your account.</p>
+      <p>We could not verify your session. Please log in to continue.</p>
       <p role="alert">{error}</p>
       <button className="btn btn-outline-dark" onClick={checkSession}>Retry session check</button>
       <div className="mt-3">{loginLink}</div>
@@ -20,7 +20,7 @@ export default function ProtectedRoute() {
   if (status !== 'authenticated') return (
     <section className="cart-empty" aria-labelledby="account-login-required-title">
       <h1 id="account-login-required-title" className="h3">Login required</h1>
-      <p>You need to log in to view your account.</p>
+      <p>You need to log in to view this page.</p>
       {loginLink}
     </section>
   );

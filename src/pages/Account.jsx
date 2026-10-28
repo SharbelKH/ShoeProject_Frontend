@@ -1,6 +1,8 @@
 import UserProfile from './UserProfile';
+import { useAuth } from '../auth/AuthContext';
+import { userIdOf } from '../data/backend';
 
-// The account page contains the profile editor, account details, and orders.
 export default function Account() {
-  return <UserProfile />;
+  const { user } = useAuth();
+  return <UserProfile key={userIdOf(user) ?? user.email} />;
 }

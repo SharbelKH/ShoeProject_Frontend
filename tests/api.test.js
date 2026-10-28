@@ -59,7 +59,7 @@ test('default configuration uses the OpenAPI server root without an extra /api p
   assert.equal(apiConfig.baseUrl, 'http://localhost:8080');
 });
 
-test('all 19 documented backend operations have matching wrappers and DTO fields', async () => {
+test('the archived Swagger scaffold retains its 19 request contracts (not live route availability)', async () => {
   const { client, calls } = recorder();
   const products = createProductsApi(client);
   const users = createUsersApi(client);

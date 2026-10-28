@@ -8,14 +8,13 @@ import BrowseShoes from './pages/BrowseShoes';
 import MyOrders from './pages/MyOrders';
 import MyCart from './pages/MyCart';
 import Checkout from './pages/Checkout';
-import { CartProvider, CartStorageNotice } from './context/CartContext';
+import { CartProvider } from './context/CartContext';
 
 export default function App() {
   return (
     <CartProvider>
       <Navbar />
       <main id="main-content" className="container page-container">
-        <CartStorageNotice />
         <Routes>
           <Route path="/" element={<Navigate to="/shoes" replace />} />
           <Route path="/login" element={<Login />} />
@@ -23,12 +22,12 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/account" element={<Account />} />
             <Route path="/account/orders" element={<MyOrders />} />
+            <Route path="/cart" element={<MyCart />} />
+            <Route path="/checkout" element={<Checkout />} />
             <Route path="/profile" element={<Navigate to="/account" replace />} />
             <Route path="/profile/orders" element={<Navigate to="/account/orders" replace />} />
           </Route>
           <Route path="/shoes" element={<BrowseShoes />} />
-          <Route path="/cart" element={<MyCart />} />
-          <Route path="/checkout" element={<Checkout />} />
           <Route path="*" element={<Navigate to="/shoes" replace />} />
         </Routes>
       </main>

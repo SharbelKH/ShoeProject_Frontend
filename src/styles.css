@@ -403,3 +403,16 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
   .checkout-item { grid-template-columns: 76px minmax(0, 1fr); }
   .checkout-item .cart-item-image { width: 76px; height: 90px; }
 }
+
+/* Text-only catalogue and cart: product images are intentionally not rendered. */
+.catalog-page { padding-top: 12px; }
+.catalog-page h1 { font-size: clamp(30px, 4vw, 40px); font-weight: 800; letter-spacing: -1.5px; }
+.stock-status { color: var(--muted); font-size: 12px; margin: 0 0 16px; }
+.shoe-colors { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; margin: 0; }
+.cart-item.cart-item-text { grid-template-columns: 20px minmax(0, 1fr) auto; }
+.profile-summary > .profile-avatar:first-child { margin-top: 28px; }
+.profile-summary > p { overflow-wrap: anywhere; }
+@media (max-width: 575px) {
+  .cart-item.cart-item-text { grid-template-columns: 20px minmax(0, 1fr); }
+  .cart-item.cart-item-text .cart-line-total { grid-column: 2; }
+}
