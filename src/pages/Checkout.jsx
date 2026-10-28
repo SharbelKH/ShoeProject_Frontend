@@ -14,7 +14,7 @@ export default function Checkout() {
     if (submitting) return;
     setSubmitting(true);
     const result = placeOrder();
-    if (result.ok) navigate('/profile/orders', { state: { placedOrderId: result.order.id } });
+    if (result.ok) navigate('/account/orders', { state: { placedOrderId: result.order.id } });
     else {
       setError(result.message);
       setSubmitting(false);

@@ -92,3 +92,12 @@ Real payment, backend order processing, admin features, real authentication, dat
 ## Future connection
 
 The Java backend will use a separate repository. Future work will define API endpoints and connect them to the frontend. No backend environment is required to run this skeleton.
+
+## Backend interface alignment
+
+- The API framework follows the supplied `docs/backend-openapi.json` snapshot (19 operations).
+- Configure the server root as `http://localhost:8080`; do not add a shared `/api` prefix.
+- Use `/api/shoes`, `/user`, and `/cart/{userId}` with the documented GET/POST/PUT/DELETE methods.
+- Cart addition uses `shoeId` and `amount`; unit updates use the increase/decrease routes.
+- User writes use `name`, `email`, and `password`. Avatar, birthday/gender, order/checkout, cart color/selection and direct quantity updates are not defined in this backend contract.
+- Undocumented features reject explicitly without sending HTTP requests. Existing pages retain their local implementations until live integration and DTO mappings are requested.

@@ -1,8 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Login from './pages/Login';
+import Register from './pages/Register';
+import Account from './pages/Account';
+import ProtectedRoute from './components/ProtectedRoute';
 import BrowseShoes from './pages/BrowseShoes';
-import UserProfile from './pages/UserProfile';
 import MyOrders from './pages/MyOrders';
 import MyCart from './pages/MyCart';
 import Checkout from './pages/Checkout';
@@ -17,9 +19,14 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/shoes" replace />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/account" element={<Account />} />
+            <Route path="/account/orders" element={<MyOrders />} />
+            <Route path="/profile" element={<Navigate to="/account" replace />} />
+            <Route path="/profile/orders" element={<Navigate to="/account/orders" replace />} />
+          </Route>
           <Route path="/shoes" element={<BrowseShoes />} />
-          <Route path="/profile" element={<UserProfile />} />
-          <Route path="/profile/orders" element={<MyOrders />} />
           <Route path="/cart" element={<MyCart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="*" element={<Navigate to="/shoes" replace />} />

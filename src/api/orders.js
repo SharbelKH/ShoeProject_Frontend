@@ -1,12 +1,10 @@
-import { apiClient } from './client.js';
-import { encodeId } from './path.js';
+import { unsupportedOperation } from './unsupported.js';
 
-export function createOrdersApi(client = apiClient) {
+export function createOrdersApi() {
   return {
-    list: (query = {}, options = {}) => client.get('/orders', { ...options, query }),
-    get: (orderId, options) => client.get(`/orders/${encodeId(orderId)}`, options),
-    // Submit cart row IDs only. The backend must check ownership, quantities and prices.
-    create: ({ cartItemIds }, options) => client.post('/orders', { cartItemIds }, options),
+    list: () => unsupportedOperation('Listing orders'),
+    get: () => unsupportedOperation('Order details'),
+    create: () => unsupportedOperation('Order creation/checkout'),
   };
 }
 export const ordersApi = createOrdersApi();

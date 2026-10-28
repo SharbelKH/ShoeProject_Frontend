@@ -17,7 +17,7 @@ export default function MyOrders() {
     <div className="profile-page orders-page">
       <header className="profile-page-heading d-flex flex-wrap align-items-end justify-content-between gap-3">
         <div><h1>My orders<span className="heading-dot">.</span></h1></div>
-        <Link className="profile-back-link" to="/profile"><span aria-hidden="true">←</span> Back to profile</Link>
+        <Link className="profile-back-link" to="/account"><span aria-hidden="true">←</span> Back to account</Link>
       </header>
       {location.state?.placedOrderId && <p className="cart-feedback" role="status">Order #{location.state.placedOrderId} placed. Awaiting payment.</p>}
       <section aria-label="Your orders">

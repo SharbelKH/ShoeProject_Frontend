@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import ShoeCard from '../components/ShoeCard';
 import ShoeShowcase from '../components/ShoeShowcase';
 import shoes from '../data/shoes';
@@ -8,7 +7,6 @@ const categories = ['All shoes', ...new Set(shoes.map((shoe) => shoe.category))]
 const brands = [...new Set(shoes.map((shoe) => shoe.brand))];
 
 export default function BrowseShoes() {
-  const location = useLocation();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All shoes');
   const [brand, setBrand] = useState('All brands');
@@ -41,9 +39,6 @@ export default function BrowseShoes() {
 
   return (
     <>
-      {location.state?.loginMessage && (
-        <div className="alert alert-success" role="status">Welcome to Shoe Store!</div>
-      )}
       <section className="collection-hero" aria-labelledby="hero-title">
         <div className="hero-copy">
           <p className="eyebrow"><span className="small-dot" /> THE EVERYDAY COLLECTION</p>

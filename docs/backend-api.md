@@ -1,109 +1,200 @@
-# Backend API framework
+# Backend API integration
 
-## Current status
+## Contract and current integration
 
-This is a frontend integration scaffold, not a connected backend. No backend URL, Swagger document, authentication scheme, or final DTO contract has been supplied.
+The API framework in `src/api/` matches all **19 operations** in the supplied [OpenAPI 3.1 snapshot](backend-openapi.json). Matching the document does not establish live backend connectivity or undocumented server behavior.
 
-- All proposed requests live under `src/api/` and share one HTTP client.
-- Existing pages still use the current static/browser-local data. They do not call this framework yet.
-- Importing the API modules makes no network requests and does not migrate or overwrite local data.
-- Routes and request fields below are provisional. Confirm them with the backend developer before wiring pages.
+| Feature | Current implementation |
+| --- | --- |
+| Login and registration | `AuthForm` sends HTTP requests through `apiRequest`. |
+| Session verification and logout | `AuthProvider` checks `/user/me`; Account sends `/user/logout`. |
+| Account information | Name, email, postcode and house number are displayed from the verified session response when available. |
+| Username, avatar, birthday and gender editing | Browser-local preferences scoped to the signed-in user; not sent to the backend. |
+| Product browsing and showcase | Static catalogue; product API wrappers are available but not connected to the page. |
+| Cart, colors and item selection | Browser-local cart; supported backend cart wrappers are not connected to the page. |
+| Checkout and orders | Browser-local awaiting-payment records, not backend orders or real payments. |
 
-## Configure the backend later
+Importing the API modules makes no network requests. Authentication requests begin when the corresponding components run. Local cart/order history remains browser-wide; displaying it inside Account does not make it a server-owned, per-user dataset. Full backend integration must resolve ownership and storage migration.
 
-Copy `.env.example` to `.env.local`, replace `VITE_API_BASE_URL` with the real backend base URL **including its API prefix**, and restart Vite. For example, if the backend base is `https://your-backend-host/api`, a product request goes to `https://your-backend-host/api/products`.
+## Page routes and access
 
-The default `/api` requires a same-origin backend or an explicitly configured reverse proxy. This repository does not currently create that proxy or provide a backend. Do not point the API client at the frontend HTML route.
+Account is the single account/profile entry point. There is no separate My profile navigation item.
 
-`VITE_API_TIMEOUT_MS` defaults to 10000. All `VITE_*` settings are public frontend settings; never put passwords, API secrets, or private signing keys in them.
+| Frontend route | Behavior |
+| --- | --- |
+| `/shoes` | Public product browsing. |
+| `/cart` | Public browser-local cart. |
+| `/checkout` | Browser-local review and order creation; no real payment. |
+| `/login` | Login form with a Create an account link. |
+| `/login?mode=register` | Registration form on the same Login page. |
+| `/register` | Redirects to `/login?mode=register`. |
+| `/account` | Combined account information, profile editor, My orders link and Logout. Requires a verified session to display private content. |
+| `/account/orders` | Order list; requires a verified session. |
+| `/profile` | Protected legacy alias to `/account`. |
+| `/profile/orders` | Protected legacy alias to `/account/orders`. |
 
-## API entry points
+The Account navigation link is always visible, including before login. Clicking it does not automatically redirect an unauthenticated user to Login:
 
-```js
-import { productsApi, cartApi, profileApi, ordersApi, authApi, ApiError } from './api/index.js';
+- While checking the session, show Checking your session.
+- For an anonymous session, keep the requested URL and show Login required with a Go to login link. Do not render the account/profile or order contents.
+- If verification fails because the server is unavailable, show the error, Retry session check and the login link; do not display private content.
+- After using the login link and successfully verifying `/user/me`, return to the requested same-site destination, including relevant navigation state. Without a return destination, open `/account`.
+- Logout clears the client session only after the logout request succeeds, then navigates to `/login`. A protected HTTP 401 also clears the session through `auth:expired`.
+
+Login has no Login/Register tab bar. Registration is reached through Create an account, and the global storefront navigation remains visible on both forms. Registration sends `admin: false`.
+
+## Server configuration
+
+The OpenAPI document lists `http://localhost:8080`. Configure the **server root**, without adding a common `/api` prefix:
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:8080
+VITE_API_TIMEOUT_MS=10000
 ```
 
-All methods are asynchronous and return the parsed response body as-is. There is no assumed `{ data: ... }` envelope. Empty successful responses, including DELETE 204, return `undefined`.
+Copy `.env.example` to `.env.local`, adjust the host if necessary, and restart Vite. Service modules include their own prefixes:
 
-| Module method | HTTP route relative to the base URL | Proposed request |
+- Shoes: `http://localhost:8080/api/shoes`
+- Users/authentication: `http://localhost:8080/user`
+- Cart: `http://localhost:8080/cart/{userId}`
+
+Using `http://localhost:8080/api` as the base would incorrectly produce `/api/api/shoes` and `/api/user`. No development proxy is configured. Prefer `http://localhost:5173` for the frontend when the session backend runs on `localhost:8080`; backend CORS and cookie settings must permit the actual frontend origin. `VITE_*` values are public build settings, never secrets.
+
+## Supported service methods
+
+```js
+import { productsApi, usersApi, profileApi, cartApi, authApi, ApiError } from './api/index.js';
+```
+
+Methods return the response body without assuming a `{ data: ... }` envelope. Request options include `signal`, `headers`, `timeoutMs` and `protectedRequest`. IDs accept safe JavaScript integers or exact int64 decimal strings.
+
+| Service method | HTTP path | Body / response |
 | --- | --- | --- |
-| `productsApi.list(query, options)` | `GET /products` | Query such as search, brand, category, sort, page |
-| `productsApi.get(productId, options)` | `GET /products/{productId}` | — |
-| `cartApi.get(options)` | `GET /cart` | — |
-| `cartApi.addItem(payload, options)` | `POST /cart/items` | `{ productId, color, quantity }` |
-| `cartApi.updateItem(itemId, patch, options)` | `PATCH /cart/items/{itemId}` | Any supplied fields from `{ color, quantity, selected }` |
-| `cartApi.removeItem(itemId, options)` | `DELETE /cart/items/{itemId}` | — |
-| `cartApi.setSelection(itemIds, options)` | `PUT /cart/selection` | `{ itemIds: [...] }` |
-| `profileApi.get(options)` | `GET /users/me` | — |
-| `profileApi.update(payload, options)` | `PATCH /users/me` | `{ username, birthday, gender }` |
-| `profileApi.uploadAvatar(file, options)` | `PUT /users/me/avatar` | Multipart field `avatar` |
-| `profileApi.removeAvatar(options)` | `DELETE /users/me/avatar` | — |
-| `ordersApi.list(query, options)` | `GET /orders` | Optional status query |
-| `ordersApi.get(orderId, options)` | `GET /orders/{orderId}` | — |
-| `ordersApi.create(payload, options)` | `POST /orders` | `{ cartItemIds: [...] }` |
-| `authApi.login(payload, options)` | `POST /auth/login` | `{ email, password }` |
-| `authApi.logout(options)` | `POST /auth/logout` | — |
-| `authApi.getSession(options)` | `GET /auth/session` | — |
+| `productsApi.list(options)` | `GET /api/shoes` | `ShoeResponse[]`; no filters or pagination declared |
+| `productsApi.get(id, options)` | `GET /api/shoes/{id}` | `ShoeResponse` |
+| `productsApi.create(payload, options)` | `POST /api/shoes` | `ShoeRequest` → `ShoeResponse` |
+| `productsApi.update(id, payload, options)` | `PUT /api/shoes/{id}` | `ShoeRequest` → `ShoeResponse` |
+| `productsApi.remove(id, options)` | `DELETE /api/shoes/{id}` | Empty HTTP 200 |
+| `usersApi.list(options)` | `GET /user` | `UserResponse[]` |
+| `usersApi.get(id, options)` | `GET /user/{id}` | `UserResponse` |
+| `usersApi.create(payload, options)` | `POST /user` | `UserRequest` → `UserResponse` |
+| `usersApi.update(id, payload, options)` | `PUT /user/{id}` | `UserRequest` → `UserResponse` |
+| `usersApi.remove(id, options)` | `DELETE /user/{id}` | Empty HTTP 200 |
+| `authApi.register(payload, options)` | `POST /user/register` | `RegistrationRequest` → unspecified object |
+| `authApi.login(payload, options)` | `POST /user/login` | `LoginRequest` → string-valued map |
+| `authApi.logout(options)` | `POST /user/logout` | Empty HTTP 200 |
+| `authApi.getSession(options)` | `GET /user/me` | Unspecified object map |
+| `cartApi.get(userId, options)` | `GET /cart/{userId}` | `CartResponse` |
+| `cartApi.addItem(userId, payload, options)` | `POST /cart/{userId}/items` | `{ shoeId, amount }` → `CartResponse` |
+| `cartApi.increaseItem(userId, cartItemId, options)` | `PUT /cart/{userId}/items/{cartItemId}/increase` | No body → `CartResponse` |
+| `cartApi.decreaseItem(userId, cartItemId, options)` | `PUT /cart/{userId}/items/{cartItemId}/decrease` | No body → `CartResponse` |
+| `cartApi.removeItem(userId, cartItemId, options)` | `DELETE /cart/{userId}/items/{cartItemId}` | HTTP 200 containing `CartResponse` |
 
-Resource IDs are URL-encoded. `itemId` is a server-assigned cart row ID; the current local key (`shoeId:color`) must be mapped when the server contract is known. If the backend uses variant IDs instead of color names, adapt `src/api/cart.js` at that time.
+`profileApi.get(userId, options)` and `profileApi.update(userId, payload, options)` delegate to the corresponding user methods. Profile writes accept only `name`, `email` and `password`; unsupported fields reject before sending a request. These wrappers are not called by the current profile editor. Confirm the backend's PUT behavior for omitted fields, and send a password only when intentionally changing it.
 
-## Request examples for future page integration
+The supplied document does not specify which CRUD operations require administrative rights. Exposing a wrapper does not establish permission to use the endpoint; authorization belongs to the backend.
 
-These examples are not imported by the current pages.
+## DTOs and frontend mapping
+
+| DTO | Documented fields and requirements |
+| --- | --- |
+| `ShoeRequest` | Required: `name`, `price`, `stock`, `brand`, `colors`. Optional: `imageUrl`. Name max 255 characters; colors contains at least one entry. |
+| `ShoeResponse` | `id`, `name`, `price`, `stock`, `imageUrl`, `brand`, `colors` |
+| Brand enum | `NIKE`, `ADIDAS`, `PUMA`, `ASICS` |
+| Color enum | `WHITE`, `BLACK`, `GREEN`, `YELLOW` |
+| `CartItemRequest` | Required: integer `shoeId` and integer `amount` ≥1 |
+| `CartItemResponse` | `id`, `amount`, `shoeId`, `shoeName`, `shoePrice` |
+| `CartResponse` | `id`, `userId`, `items: CartItemResponse[]` |
+| `UserRequest` | `name`, `email`, `password`; no required properties declared |
+| `UserResponse` | `id`, `name`, `email` |
+| `LoginRequest` | Required: email and password. Password length 1–128. |
+| `RegistrationRequest` | Required: `first_name`, `last_name`, `email`, `postcode`, `house_number`, `password`, `admin`. Password length 8–128. |
+
+Registration uses the exact snake_case field names. Its `admin` property defaults to false in the frontend; the schema does not establish that clients may grant administrative privileges.
+
+Key mappings still needed before connecting the storefront:
+
+- Frontend cart `quantity` maps to backend `amount`.
+- `CartItemResponse.id` is the server row ID; `shoeId` identifies the shoe. Neither should be replaced by the local `shoeId:color` key.
+- Local fixture IDs are not guaranteed to refer to the same server products. Do not automatically migrate local cart rows by numeric ID alone.
+- The local catalogue uses fictional brands and additional colors, while the backend declares the enums above. No automatic catalogue/enum conversion is implemented.
+- Backend prices are numeric `price` / `shoePrice` values, with no `priceCents` or currency field. The schema alone does not establish major/minor currency units. The local frontend uses EUR major units; confirm backend units before mapping or dividing amounts.
+- Int64 path IDs above JavaScript's safe integer limit must be supplied as exact decimal strings. JSON request-body `shoeId` currently requires a safe JavaScript integer.
+
+`/user/me` has a broad object schema. Account currently reads `name` or `first_name` / `last_name`, plus `email`, `postcode` and `house_number` when available. A stable user `id` or email is also needed for profile-cache isolation. Confirm these session response properties with the backend; they are not guaranteed by the OpenAPI map schema.
+
+## Account preferences and local storage
+
+Account combines the verified session information with the existing profile editor and My orders entry point. The backend name/email/address fields are displayed separately from the locally editable display username.
+
+Username, avatar, birthday and gender preferences are cached using the signed-in user's stable ID, or email when no usable ID is supplied. The old unscoped profile cache is ignored so a different account does not inherit another user's preferences. If neither identity is available, edits last only for the current visit. These saves do not call `PUT /user/{id}` or upload an avatar.
+
+The cart and local order history have not been converted to per-user backend storage. Local checkout creates an awaiting-payment record, then opens `/account/orders`, where session verification is required before displaying orders. It does not submit a backend order or charge a payment.
+
+## Requests for future storefront integration
+
+These examples illustrate available wrappers; they are not connected to the product/cart/profile pages.
 
 ```js
 const controller = new AbortController();
-const products = await productsApi.list(
-  { category: 'Running' },
-  { signal: controller.signal }
-);
-// Abort on unmount or when replacing a search request:
+const shoes = await productsApi.list({ signal: controller.signal });
+
+// Use a userId from the agreed verified-session response, not a hardcoded ID.
+const cart = await cartApi.get(userId, { protectedRequest: true });
+await cartApi.addItem(userId, { shoeId: 3, amount: 1 }, { protectedRequest: true });
+await cartApi.increaseItem(userId, cartItemId, { protectedRequest: true });
+await cartApi.decreaseItem(userId, cartItemId, { protectedRequest: true });
+const updatedCart = await cartApi.removeItem(userId, cartItemId, { protectedRequest: true });
+// Apply returned authoritative cart state after each mutation.
+
 controller.abort();
-
-await cartApi.updateItem('cart-row-id', { quantity: 0 }); // Retain the row.
-await cartApi.removeItem('cart-row-id');                 // Explicit removal.
-
-await profileApi.uploadAvatar(file); // Let the browser set the multipart boundary.
-
-const order = await ordersApi.create(
-  { cartItemIds: ['selected-cart-row-id'] },
-  { headers: { 'Idempotency-Key': crypto.randomUUID() } }
-);
 ```
 
-For order retries, retain the same idempotency key for the same attempted purchase; generate a new key only for a new purchase. The client does not automatically retry requests. Backend idempotency support still needs to be agreed and implemented.
+There is no direct set-quantity operation. The wrappers do not emulate one by issuing multiple increase/decrease requests. The backend's decrease-at-one behavior is not documented, so zero-row preservation cannot be assumed.
 
-## Authentication and errors
+## Unsupported backend features
 
-- The client includes cookies (`credentials: 'include'`). A cross-origin backend must allow the exact frontend origin and credentials in CORS. CORS handling belongs to the backend or proxy.
-- If a same-origin `XSRF-TOKEN` cookie exists, mutating requests send its decoded value as `X-XSRF-TOKEN`. Cookie/header names and the initial CSRF-token exchange must be confirmed with the backend.
-- Optional Bearer-token support is available through `apiClient.setAccessToken(token)`. Call `apiClient.setAccessToken(null)` to clear it. This token exists only in memory; login/logout wrappers do not automatically interpret responses or manage auth state.
-- Route guards, refresh-token behavior, and page-level sign-in handling will be added when authentication is agreed.
-- `ApiError` exposes `message`, `status`, `code`, and `details`. HTTP error bodies may use `{ code, message, ... }` or `{ error: { code, message, ... } }`.
-- Network, timeout, cancellation, and invalid JSON response codes are `NETWORK_ERROR`, `TIMEOUT`, `ABORTED`, and `INVALID_RESPONSE`. In particular, a frontend HTML fallback is not accepted as a successful API response.
+| Frontend capability | Gap in the supplied OpenAPI |
+| --- | --- |
+| Orders, awaiting-payment/delivery status and checkout | No order or payment endpoints/schemas |
+| Avatar upload/removal | No avatar endpoint or field |
+| Birthday and gender | No fields in the user request/response |
+| Custom display username | Backend uses `name`; local username changes are not synchronized |
+| Editing cart color / per-color cart rows | No color or variant ID in the cart DTOs |
+| Persisting item selection | No selection field or endpoint |
+| Directly setting quantity, including zero | Only add with amount ≥1 and single-step increase/decrease are defined |
+| Product category | No category field |
+| Different images per color | Only one image URL per shoe |
+| Server search/filtering/pagination | No shoe-list query parameters declared |
 
-```js
-try {
-  await cartApi.addItem({ productId: 1, color: 'White', quantity: 1 });
-} catch (error) {
-  if (error instanceof ApiError && error.status === 401) {
-    // Hand over to the future authentication flow.
-  }
-  // Present error.message and map validation details after the DTO is agreed.
-}
-```
+The following reject with `ApiError.code === 'UNSUPPORTED_OPERATION'` and make no HTTP request:
 
-## Rules to preserve in the backend contract
+- `ordersApi.list`, `ordersApi.get`, `ordersApi.create`
+- `profileApi.uploadAvatar`, `profileApi.removeAvatar`, and profile writes containing unsupported fields
+- `cartApi.updateItem`, `cartApi.setSelection`
 
-1. Product browsing must be public. Agree whether cart access uses a guest session or authenticated user.
-2. Cart quantity is an integer from 0 through 99. Zero keeps a row and makes it ineligible for checkout. Only DELETE removes the row.
-3. A color change returns authoritative cart state, including any same-product/same-color merge. An over-limit merge should return a conflict or validation error without changing the cart.
-4. Checkout receives selected cart row IDs only. The server must verify row ownership, positive quantity, availability, and current prices. Never trust client-submitted totals or discounts.
-5. Successful order creation returns an awaiting-payment order and removes only purchased rows atomically; unselected/zero rows remain. Real payment is a separate, unimplemented flow.
-6. Validate profile fields and avatar type/size on the server; do not rely on browser checks.
+Existing local page behavior does not establish backend support. Extend or confirm the contract before connecting those features.
 
-Before connection, agree on response DTOs, money representation (prefer integer EUR cents), pagination/envelopes, product/variant IDs, profile/avatar URL fields, status values, error fields, authentication/CSRF, and checkout idempotency. The existing page models use `price` in EUR and local SVG paths; add DTO adapters rather than assuming backend responses already match them.
+## Shared client and session handling
 
-## Verification
+`src/api/client.js` supports both service-wrapper and authentication callers:
 
-`npm test` uses injected fetch implementations and makes no real network requests. It covers URLs, methods, query encoding, JSON and multipart bodies, quantity zero, explicit deletion, order payloads, optional auth/CSRF headers, HTTP errors, cancellation, timeouts, and invalid HTML responses. These are framework tests, not live backend integration tests.
+- `createApiClient` / `apiClient`: JSON transport with optional multipart bodies, request cancellation and timeout.
+- `API_BASE_URL` / `apiRequest`: compatibility entry points used by the authentication components.
+- Cookie credentials are included and the default request cache mode is `no-store`.
+- `protectedRequest: true` dispatches `auth:expired` on HTTP 401. Public failures do not dispatch that event.
+- Optional Bearer tokens can be set/cleared in memory through `apiClient.setAccessToken(tokenOrNull)`. Login/logout wrappers do not automatically interpret token response keys.
+- A same-origin `XSRF-TOKEN` cookie, when present, is sent as `X-XSRF-TOKEN` on mutations. The backend's CSRF configuration must still be confirmed.
+- Empty successful responses return `undefined` through service methods; the authentication `apiRequest` compatibility function returns null. Empty HTTP 200 logout and HTTP 204/205 responses are handled.
+- `ApiError` accepts `(message, options)` and `(message, status, fields)`, exposing `status`, `code`, `message`, `details` and `fields`. Spring-style `detail` and `errors` payloads are supported; 5xx responses use a general user-facing message.
+- Failure codes include `NETWORK_ERROR`, `TIMEOUT`, `ABORTED`, `INVALID_RESPONSE` and `UNSUPPORTED_OPERATION`. Requests are never automatically retried.
+
+`AuthProvider` treats a successful `/user/me` response as the source of session validity and rechecks the session on route/browser lifecycle changes. A local profile cache or a successful login POST alone does not grant access to Account. The OpenAPI snapshot does not define the security scheme, cookie flags, refresh behavior, CSRF exchange, error schema or CORS policy; these remain backend integration requirements.
+
+## Verification and remaining work
+
+`npm test` covers the 19 documented operations, DTO fields, numeric IDs, unsupported requests, shared transport, authentication compatibility, account-specific profile caches and safe post-login destinations. All network responses in these tests are mocked.
+
+`npm run build` checks frontend compilation. Browser checks have verified the visible Account entry, login prompt/link, combined login/registration routes, and private-content blocking when session verification fails. They do not verify a successful login against a running backend.
+
+Remaining work is live session/CORS verification, an agreed `/user/me` response shape, storefront DTO adapters, account-owned cart/order integration, and backend extensions for the unsupported features above. No live backend connection or real payment completion is claimed by these checks.

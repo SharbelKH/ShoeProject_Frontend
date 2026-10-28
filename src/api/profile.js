@@ -1,15 +1,19 @@
 import { apiClient } from './client.js';
+import { createUsersApi } from './users.js';
+import { unsupportedOperation } from './unsupported.js';
 
 export function createProfileApi(client = apiClient) {
+  const users = createUsersApi(client);
   return {
-    get: (options) => client.get('/users/me', options),
-    update: ({ username, birthday, gender }, options) => client.patch('/users/me', { username, birthday, gender }, options),
-    uploadAvatar: (file, options) => {
-      const form = new FormData();
-      form.append('avatar', file);
-      return client.put('/users/me/avatar', form, options);
+    get: users.get,
+    update: (userId, payload, options) => {
+      if (Object.keys(payload).some((key) => !['name', 'email', 'password'].includes(key))) {
+        return unsupportedOperation('Profile fields other than name, email and password');
+      }
+      return users.update(userId, payload, options);
     },
-    removeAvatar: (options) => client.delete('/users/me/avatar', options),
+    uploadAvatar: () => unsupportedOperation('Avatar upload'),
+    removeAvatar: () => unsupportedOperation('Avatar removal'),
   };
 }
 export const profileApi = createProfileApi();

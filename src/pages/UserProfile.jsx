@@ -1,21 +1,28 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { getOrders } from '../data/orderHistory';
-import { genderOptions, isValidBirthday, localDateString, profileStorageKey, readProfile } from '../data/profile';
+import { accountName, genderOptions, getProfileStorageKey, isValidBirthday, localDateString, readProfile } from '../data/profile';
+import { useAuth } from '../auth/AuthContext';
+import { apiRequest } from '../api/client';
 
 function initials(name) {
   return name.trim().split(/\s+/).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase() || 'U';
 }
 
 export default function UserProfile() {
+  const { user, clearSession } = useAuth();
+  const navigate = useNavigate();
   const [orders] = useState(getOrders);
-  const [savedProfile, setSavedProfile] = useState(readProfile);
+  const [savedProfile, setSavedProfile] = useState(() => readProfile(user));
   const [draft, setDraft] = useState(() => ({ ...savedProfile }));
   const [feedback, setFeedback] = useState(null);
   const [avatarError, setAvatarError] = useState('');
   const [avatarBusy, setAvatarBusy] = useState(false);
   const avatarInput = useRef(null);
   const uploadVersion = useRef(0);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const loggingOut = useRef(false);
   const hasChanges = Object.keys(draft).some((key) => draft[key] !== savedProfile[key]);
 
   function updateField(event) {
@@ -90,10 +97,11 @@ export default function UserProfile() {
     }
     const next = { ...draft, username };
     try {
-      localStorage.setItem(profileStorageKey, JSON.stringify(next));
+      const key = getProfileStorageKey(user);
+      if (key) localStorage.setItem(key, JSON.stringify(next));
       setSavedProfile(next);
       setDraft({ ...next });
-      setFeedback({ type: 'success', message: 'Your profile has been saved.' });
+      setFeedback({ type: 'success', message: key ? 'Your profile has been saved.' : 'Your profile has been saved for this visit.' });
     } catch {
       setFeedback({ type: 'error', message: 'Your browser could not save this profile. Allow browser storage or try a smaller avatar.' });
     }
@@ -107,14 +115,35 @@ export default function UserProfile() {
     setFeedback(null);
   }
 
+  async function logout() {
+    if (loggingOut.current) return;
+    loggingOut.current = true;
+    setLogoutBusy(true);
+    setLogoutError('');
+    try {
+      await apiRequest('/user/logout', { method: 'POST', protectedRequest: true });
+      clearSession();
+      navigate('/login', { replace: true });
+    } catch (error) {
+      setLogoutError(`Logout failed. ${error.message}`);
+    } finally {
+      loggingOut.current = false;
+      setLogoutBusy(false);
+    }
+  }
+
   return (
     <div className="profile-page">
       <header className="profile-page-heading d-flex flex-wrap align-items-end justify-content-between gap-3">
         <div>
           <h1>My account<span className="heading-dot">.</span></h1>
         </div>
-        <Link className="profile-back-link" to="/shoes">Continue browsing <span aria-hidden="true">↗</span></Link>
+        <div className="d-flex flex-wrap align-items-center gap-3">
+          <Link className="profile-back-link" to="/shoes">Continue browsing <span aria-hidden="true">↗</span></Link>
+          <button className="btn profile-discard-button" type="button" disabled={logoutBusy} onClick={logout}>{logoutBusy ? 'Logging out…' : 'Logout'}</button>
+        </div>
       </header>
+      {logoutError && <p className="alert alert-danger" role="alert">{logoutError}</p>}
 
       <div className="profile-layout">
         <aside className="profile-sidebar" aria-label="Profile summary">
@@ -130,7 +159,7 @@ export default function UserProfile() {
         </aside>
 
         <div className="profile-main">
-          <Link className="card profile-orders-link" to="/profile/orders" aria-labelledby="my-orders-link-title">
+          <Link className="card profile-orders-link" to="/account/orders" aria-labelledby="my-orders-link-title">
             <div className="profile-section-heading">
               <div><h2 id="my-orders-link-title">My orders</h2><p>View orders awaiting payment or delivery.</p></div>
             </div>
@@ -158,6 +187,13 @@ export default function UserProfile() {
                   {avatarError && <p className="profile-field-error mb-0" role="alert">{avatarError}</p>}
                 </div>
               </div>
+
+              <dl className="profile-account-details" aria-label="Account information">
+                <div><dt>Name</dt><dd>{accountName(user)}</dd></div>
+                <div><dt>Email</dt><dd>{user?.email || '—'}</dd></div>
+                <div><dt>Postcode</dt><dd>{user?.postcode || '—'}</dd></div>
+                <div><dt>House number</dt><dd>{user?.house_number || '—'}</dd></div>
+              </dl>
 
               <div className="row g-3 profile-form-fields">
                 <div className="col-12">

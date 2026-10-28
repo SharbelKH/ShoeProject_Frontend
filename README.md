@@ -4,7 +4,7 @@ A small school project built with React, Vite, and Bootstrap. This repository co
 
 ## What is included
 
-- A demo login form with email and password inputs.
+- Backend session login and registration on one Login page, using the authentication components from main.
 - A publicly accessible Browse Shoes page with six fictional products and local SVG illustrations.
 - Search by name, brand, color, or category; combine category and brand filters.
 - Sort by featured order, price, or name, with clear filters and an empty-results state.
@@ -17,17 +17,19 @@ A small school project built with React, Vite, and Bootstrap. This repository co
 - A shared navigation bar and reusable shoe and order cards.
 - A responsive Bootstrap layout.
 
-Login only redirects to the shoe page and shows a welcome message. It does not authenticate users. Browsing is also available directly from the navigation bar. The profile and orders are frontend examples. Profile details and the resized avatar are saved in this browser using localStorage; the initial order snapshots remain static and newly placed awaiting-payment orders are saved locally. The cart is shared across pages and saved in browser localStorage. There are no backend calls, real payments, backend order processing, or admin features.
+Login submits to `/user/login`, verifies the session with `/user/me`, and opens the protected `/account` page. Registration is available through Create an account on `/login?mode=register`; `/register` redirects there. Browsing is also available directly from the navigation bar. The profile and orders are frontend examples. Profile details and the resized avatar are saved in this browser using localStorage; the initial order snapshots remain static and newly placed awaiting-payment orders are saved locally. The cart is shared across pages and saved in browser localStorage. Only authentication calls the backend; there are no real payments, backend order processing, or admin features.
 
-The current interface uses neutral copy without demo/example labels. Product data and initial orders are static; profile, cart, and newly placed orders use browser-local storage, and login still performs no authentication.
+The current interface uses neutral copy without demo/example labels. Product data and initial orders are static; profile, cart, and newly placed orders use browser-local storage, while authentication uses the backend session.
 
 ## Backend API scaffold
 
-The API framework is prepared in `src/api/`, with a configurable base URL, shared fetch/error handling, and entry points for products, cart, profile/avatar, orders, and authentication. Pages are deliberately still connected to the current local implementation while backend details are pending.
+The framework in `src/api/` matches all 19 operations in the supplied [OpenAPI snapshot](docs/backend-openapi.json): shoes, users, login/registration/session, and cart access/unit-step changes. The server root is `http://localhost:8080`; paths intentionally mix `/api/shoes`, `/user`, and `/cart`. Do not append `/api` to the configured base URL.
 
-See [backend integration framework](docs/backend-api.md) for provisional routes, request fields, configuration, and the remaining contract decisions. Copy `.env.example` to `.env.local` and supply the actual backend base URL later; this alone does not wire the pages or start a backend.
+See [backend integration framework](docs/backend-api.md) for exact signatures, DTO fields, and feature gaps. Copy `.env.example` to `.env.local` when configuring the host. Storefront, profile editing, cart, and orders retain their local implementation. Authentication from main uses the shared HTTP client; live backend behavior has not been verified here.
 
-Run `npm test` for the API framework tests. They use mocked responses and do not contact a backend.
+The supplied backend does not define orders, avatars, birthday/gender, cart colors/selection, or an arbitrary set-quantity route. Their API placeholders reject with `UNSUPPORTED_OPERATION` rather than calling guessed routes. Current local page features remain available.
+
+Run `npm test` for contract and HTTP-client tests. They use mocked responses and do not contact the backend.
 
 ## Requirements and setup
 
@@ -59,7 +61,7 @@ npm run dev
 
 5. Open the URL printed in the terminal, normally http://localhost:5173. Keep the terminal running while using the app. Press Ctrl+C to stop the server.
 
-To try the demo login, use `student@example.com` and `demo123`. Any valid email and non-empty password work; there is no real authentication yet. A backend or database is not needed.
+Browsing and local cart/profile features need no backend. Login, registration, and Account require the backend at the configured server root and real test-account credentials. Arbitrary passwords no longer authenticate. Prefer `http://localhost:5173` when using the session backend on `localhost:8080`.
 
 ### Running the project again
 
@@ -144,7 +146,7 @@ ShoeProject_Frontend/
 1. `index.html` contains the root element where React displays the app.
 2. `main.jsx` starts React, imports Bootstrap CSS, and enables `BrowserRouter`.
 3. `App.jsx` wraps pages in `CartProvider`, displays the Navbar, and selects a page using React Router. The cart badge, product cards, and My cart share this state.
-4. `Login.jsx` uses `useState` to hold the email and password while typing. The browser checks required fields and email format. `handleSubmit` prevents a page reload and uses `useNavigate` to open `/shoes`.
+4. `Login.jsx` renders the shared `AuthForm` in login or registration mode. `AuthProvider` checks the server session, and `ProtectedRoute` guards Account. The original storefront routes remain public.
 5. `BrowseShoes.jsx` holds search, category, brand, and sort choices in `useState`. It filters and sorts a new array from `shoes.js`, then uses `map` to display reusable cards. It reads the optional welcome message with `useLocation`.
 6. `ShoeCard.jsx` receives a shoe through a prop. Props pass information from a parent component to a child component.
 7. `UserProfile.jsx` keeps saved and draft profile values separately. Save changes writes validated details to localStorage; Discard restores the saved values. Avatars are cropped to a 320px square locally.
@@ -160,7 +162,10 @@ Bootstrap classes provide styling. For example, `row` creates a grid row, `col-s
 | URL | Page |
 | --- | --- |
 | `/` | Redirects to `/shoes` |
-| `/login` | Demo login |
+| `/login` | Login with a Create an account link |
+| `/login?mode=register` | Registration on the shared Login page |
+| `/register` | Redirects to `/login?mode=register` |
+| `/account` | Backend account protected by a verified session |
 | `/shoes` | Browse Shoes |
 | `/cart` | My cart: colors, quantity, selection, removal, and selected total |
 | `/checkout` | Review selected items and place a local awaiting-payment order |
@@ -191,7 +196,7 @@ Package versions are recorded in `package.json`; exact installed versions are re
 
 - Open `/login`: email, password, and Login button should appear.
 - Submit an empty form or invalid email: the browser should prevent submission.
-- Submit `student@example.com` and any non-empty sample password: `/shoes` should open with a welcome message.
+- With the backend running, submit valid test credentials: the session should be verified before `/account` opens. Invalid credentials should show an error. Without a backend, Browse Shoes should still work.
 - Open `/shoes` directly without logging in: all six cards should display name, price, color, brand, category, and a shoe illustration.
 - Use + and − on each card: quantities should start at 0, change independently, and stay between 0 and 99. Add to cart should be hidden at 0 and appear at 1 or higher.
 - Choose each color: the preview, image description, swatch, and image background should match the selection.
@@ -267,6 +272,6 @@ The avatar stays on the device; it is not uploaded to a server. Private browsing
 
 The frontend and Java backend remain separate projects. Later, agree on endpoint URLs and JSON fields, then replace static product/order data and browser-local profile/cart/order storage with API requests and connect the login form to real authentication. The backend may need CORS configuration if it runs on a different origin.
 
-No API contract or authentication behavior is implemented yet. This skeleton follows the requirements described for this task; compare it with the full SRS when that document is available.
+The API contract scaffold and backend session authentication are implemented; storefront data integration still remains. This skeleton follows the requirements described for this task; compare it with the full SRS when that document is available.
 
 When deploying, configure the web host to serve `index.html` for frontend routes such as `/shoes`, because this project uses `BrowserRouter`.
