@@ -7,6 +7,8 @@ export default function Navbar() {
         <Link className="navbar-brand" to="/shoes">Shoe Store</Link>
         <div className="navbar-nav flex-row gap-3">
           <NavLink className="nav-link" to="/login">Login</NavLink>
+          <NavLink className="nav-link" to="/register">Register</NavLink>
+          <NavLink className="nav-link" to="/account">Account</NavLink>
           <NavLink className="nav-link" to="/shoes">Browse Shoes</NavLink>
         </div>
       </div>
