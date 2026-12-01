@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { registrationFields, validateForm } from '../auth/validation';
+import { postLoginDestination } from '../auth/navigation';
 
 export default function AuthForm({ registering = false }) {
   const [values, setValues] = useState(Object.fromEntries(registrationFields.map(({ name }) => [name, ''])));
@@ -27,6 +28,7 @@ export default function AuthForm({ registering = false }) {
     setBusy(true);
     // Trim personal information, but preserve the password exactly as typed.
     const body = Object.fromEntries(fields.map(({ name }) => [name, name === 'password' ? values[name] : values[name].trim()]));
+    if (registering) body.admin = false;
     try {
       await apiRequest(registering ? '/user/register' : '/user/login', { method: 'POST', body });
       if (registering) {
@@ -35,7 +37,10 @@ export default function AuthForm({ registering = false }) {
       } else {
         setValues((previous) => ({ ...previous, password: '' }));
         const user = await checkSession();
-        if (user) navigate('/account', { replace: true });
+        if (user) {
+          const destination = postLoginDestination(location.state?.from);
+          navigate(destination.to, { replace: true, state: destination.state });
+        }
         else setMessage('Your session could not be verified. Please try logging in again.');
       }
     } catch (error) {
@@ -72,7 +77,9 @@ export default function AuthForm({ registering = false }) {
               <button className="btn btn-primary w-100" type="submit">{busy ? 'Please wait…' : title}</button>
             </fieldset>
           </form>
-          <p className="mt-3 mb-0">{registering ? <Link to="/login">Already have an account? Log in</Link> : <Link to="/register">Create an account</Link>}</p>
+          <p className="mt-3 mb-0">{registering
+            ? <Link to="/login" aria-disabled={busy} onClick={(event) => { if (busy) event.preventDefault(); }}>Already have an account? Log in</Link>
+            : <Link to="/login?mode=register" aria-disabled={busy} onClick={(event) => { if (busy) event.preventDefault(); }}>Create an account</Link>}</p>
         </div></div>
       </div>
     </div>

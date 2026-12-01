@@ -67,3 +67,23 @@ test('API distinguishes validation, duplicate email, server, network, and sessio
     assert.equal(expired, false);
   } finally { globalThis.fetch = original; globalThis.window = originalWindow; }
 });
+
+test('ApiError supports both merge branches constructor signatures', async () => {
+  const { ApiError } = await import('../src/api/client.js');
+  const legacy = new ApiError('Duplicate email', 409, { email: 'Already used' });
+  assert.equal(legacy.status, 409);
+  assert.equal(legacy.fields.email, 'Already used');
+  const modern = new ApiError('Invalid input', { status: 422, code: 'VALIDATION', details: { errors: [{ field: 'name', message: 'Required' }] } });
+  assert.equal(modern.code, 'VALIDATION');
+  assert.equal(modern.fields.name, 'Required');
+});
+
+test('legacy API entry point accepts empty HTTP 200 logout and rejects scalar session responses', async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(null, { status: 200 });
+    assert.equal(await apiRequest('/user/logout', { method: 'POST' }), null);
+    globalThis.fetch = async () => Response.json('not a session object');
+    await assert.rejects(apiRequest('/user/me'), error => error.status === 502 && error.code === 'INVALID_RESPONSE');
+  } finally { globalThis.fetch = original; }
+});

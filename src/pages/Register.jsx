@@ -1,5 +1,5 @@
-import AuthForm from '../components/AuthForm';
+import { Navigate } from 'react-router-dom';
 
 export default function Register() {
-  return <AuthForm registering />;
+  return <Navigate to="/login?mode=register" replace />;
 }
