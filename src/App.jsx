@@ -5,6 +5,7 @@ import Register from './pages/Register';
 import Account from './pages/Account';
 import ProtectedRoute from './components/ProtectedRoute';
 import BrowseShoes from './pages/BrowseShoes';
+import ShoeDetails from './pages/ShoeDetails';
 import MyOrders from './pages/MyOrders';
 import MyCart from './pages/MyCart';
 import Checkout from './pages/Checkout';
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/profile/orders" element={<Navigate to="/account/orders" replace />} />
           </Route>
           <Route path="/shoes" element={<BrowseShoes />} />
+          <Route path="/shoes/:id" element={<ShoeDetails />} />
           <Route path="*" element={<Navigate to="/shoes" replace />} />
         </Routes>
       </main>

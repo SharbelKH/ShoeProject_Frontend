@@ -24,7 +24,7 @@ export default function ShoeCard({ shoe, selection = {}, onSelectionChange }) {
     <div className="card-body d-flex flex-column">
       <p className="shoe-brand">{shoe.brand}{shoe.category ? ` / ${shoe.category}` : ''}</p>
       <div className="d-flex justify-content-between align-items-start gap-2">
-        <h2 id={`shoe-${shoe.id}`} className="card-title">{shoe.name}</h2><p className="shoe-price">{euro.format(shoe.price)}</p>
+        <h2 id={`shoe-${shoe.id}`} className="card-title"><Link to={`/shoes/${shoe.id}`}>{shoe.name}</Link></h2><p className="shoe-price">{euro.format(shoe.price)}</p>
       </div>
       <p className="stock-status">{shoe.stock > 0 ? `${shoe.stock} in stock` : 'Out of stock'}</p>
       <div className="shoe-options mt-auto">
