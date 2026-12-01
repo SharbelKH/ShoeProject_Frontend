@@ -1,162 +1,76 @@
-# Shoe Store Frontend
+# Shoe Store frontend
 
-A small school project built with React, Vite, and Bootstrap. This repository contains the frontend. The Java backend will live in a separate repository and connect through API endpoints in a later phase.
+React, Bootstrap and Vite storefront connected to the Java backend. Products, account details and cart contents come from HTTP requests; there is no browser-local or static data fallback. Product images and the carousel are not displayed.
 
-## What is included
+## Run
 
-- A demo login form with email and password inputs.
-- A Browse Shoes page with six sample products.
-- A shared navigation bar and reusable shoe cards.
-- A responsive Bootstrap layout.
+Use Node >=22.12 and Java 21. Keep the frontend and backend running in separate terminals.
 
-Login only redirects to the shoe page and shows a welcome message. It does not authenticate users. Browsing is also available directly from the navigation bar. There are no backend calls, cart, payments, orders, or admin features.
+Backend (the supplied checkout):
 
-## Requirements and setup
-
-### First-time setup for partners
-
-1. Install Git and Node.js 24 LTS. npm is included with Node.js. You can use the official installer at https://nodejs.org/en/download or install Node through nvm if you already use it.
-2. Clone the frontend repository and enter its folder:
-
-```bash
-git clone https://github.com/SharbelKH/ShoeProject_Frontend.git
-cd ShoeProject_Frontend
+```sh
+cd /Users/colder/Documents/GitHub/se-backend
+JAVA_HOME=$(/usr/libexec/java_home -v 21) FRONTEND_ORIGINS=http://localhost:5173 sh ./mvnw spring-boot:run
 ```
 
-3. Check your installed versions:
+On other machines, replace the checkout path and select your Java 21 installation. The backend uses its own H2 database and seeds its initial shoe records. The frontend never seeds products.
 
-```bash
-node --version
-npm --version
-```
+Frontend:
 
-Node should show `v24.x.x`. If you use nvm, run `nvm install` and `nvm use` in the project folder; `.nvmrc` selects Node 24. If you used the Node installer, skip the nvm commands.
-
-4. Install the project dependencies and start the frontend:
-
-```bash
-npm ci
-npm run dev
-```
-
-5. Open the URL printed in the terminal, normally http://localhost:5173. Keep the terminal running while using the app. Press Ctrl+C to stop the server.
-
-To try the demo login, use `student@example.com` and `demo123`. Any valid email and non-empty password work; there is no real authentication yet. A backend or database is not needed.
-
-### Running the project again
-
-If you installed Node through nvm:
-
-```bash
-nvm use
+```sh
 npm install
 npm run dev
 ```
 
-Run these commands from the repository folder. Open the local URL printed by Vite, normally http://localhost:5173.
+Open **http://localhost:5173/**. Opening `index.html` directly does not run React/Vite.
 
-For a fresh clone, `npm ci` can replace `npm install` to install the exact versions in `package-lock.json`. Each partner installs dependencies on their own computer; `node_modules` is not committed to Git.
+The default backend is `http://localhost:8080`. To change it, copy `.env.example` to `.env.local`, set `VITE_API_BASE_URL` to the **server root**, and restart Vite. Do not append `/api`: shoes use `/api/shoes`, authentication/users use `/user`, and carts use `/cart`. Use `localhost` for both services so cookie sessions work, and allow the frontend origin in the backend's `FRONTEND_ORIGINS`.
 
-### Getting updates from GitHub
+## Connected behavior
 
-After saving and committing your own changes, get the team's latest code:
+- Public browse page fetches `GET /api/shoes`, displays name, EUR price, brand, colors, stock and the category returned by this backend. Search, category/brand filters and sorting operate on those fetched records.
+- Product quantities start at zero. Adding sends the shoe's backend ID and requested amount to `POST /cart/{userId}/items`. Anonymous visitors get a login link.
+- Login and registration use the server, and `/user/me` verifies the cookie session. Account remains visible in navigation; private pages show a login prompt and return link when needed.
+- Account details use `GET /user/{id}` plus the address fields from `/user/me`. Logout calls `/user/logout`.
+- Cart contents, quantities, IDs and prices come from the backend. Plus/minus and Remove call the corresponding server endpoints. DELETE returns 204, so the client reloads the cart afterwards. Cart quantity cannot go below one in this backend; Remove deletes a row.
+- Cart item selection changes the displayed subtotal for this visit. Selection is not claimed to be persisted by the backend.
+- Failed reads show retry controls, not fictional products or empty carts. Failed writes require a cart refresh before another write. Duplicate writes and responses from an old account are guarded.
 
-```bash
-git pull
-npm ci
-npm run dev
-```
+## Backend limitations
 
-`npm ci` reinstalls the versions from the lock file, including any new dependencies added by your partners.
+The actual backend source differs from the earlier Swagger snapshot. Its account POST/PUT/DELETE controller methods are placeholders, and shoe detail/create/update/delete routes are absent. Those actions are not offered in the storefront. Profile editing therefore remains unavailable.
 
-## Commands
+There are no order, checkout/payment, avatar, birthday, gender, or cart-color persistence endpoints. The old simulated purchase flow, example orders, local profile editor and local cart storage have been removed. Order/checkout URLs explain that those features are unavailable; they do not create orders or display invented records. Product colors are shown as available colors, with no unsupported cart-color selector.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Build the frontend into `dist` |
-| `npm run preview` | Preview the built frontend locally |
-
-## Folder structure
-
-```text
-ShoeProject_Frontend/
-├── requirements/
-│   └── frontend-requirements.md
-├── src/
-│   ├── components/
-│   │   ├── Navbar.jsx
-│   │   └── ShoeCard.jsx
-│   ├── data/
-│   │   └── shoes.js
-│   ├── pages/
-│   │   ├── Login.jsx
-│   │   └── BrowseShoes.jsx
-│   ├── App.jsx
-│   └── main.jsx
-├── .gitignore
-├── .nvmrc
-├── index.html
-├── package.json
-├── package-lock.json
-├── vite.config.js
-└── README.md
-```
-
-## How the code works
-
-1. `index.html` contains the root element where React displays the app.
-2. `main.jsx` starts React, imports Bootstrap CSS, and enables `BrowserRouter`.
-3. `App.jsx` displays the Navbar and selects a page using React Router.
-4. `Login.jsx` uses `useState` to hold the email and password while typing. The browser checks required fields and email format. `handleSubmit` prevents a page reload and uses `useNavigate` to open `/shoes`.
-5. `BrowseShoes.jsx` uses `map` to create one card for each object in `shoes.js`. It reads the optional welcome message with `useLocation`.
-6. `ShoeCard.jsx` receives a shoe through a prop. Props pass information from a parent component to a child component.
-
-Bootstrap classes provide styling. For example, `row` creates a grid row, `col-sm-6` gives each card half the row on small screens, and `col-lg-4` gives each card one third on large screens. No Bootstrap JavaScript is needed for this simple navigation bar.
+See [backend integration details](docs/backend-api.md) for request contracts and source/Swagger differences. The API scaffold retains older Swagger wrapper methods for compatibility; having a wrapper does not mean the current backend implements that operation.
 
 ## Routes
 
-| URL | Page |
+| URL | Behavior |
 | --- | --- |
-| `/` | Redirects to `/login` |
-| `/login` | Demo login |
-| `/shoes` | Browse Shoes |
-| Any unknown URL | Redirects to `/login` |
+| `/`, `/shoes` | Public backend shoe catalogue |
+| `/login` | Login |
+| `/login?mode=register` | Registration in the shared authentication form |
+| `/register` | Redirect to registration mode |
+| `/account` | Session-protected account details and logout |
+| `/account/orders` | Session-protected order availability notice |
+| `/cart` | Session-protected backend cart |
+| `/checkout` | Session-protected checkout availability notice |
+| `/profile`, `/profile/orders` | Legacy redirects to Account routes |
 
-## Packages
+Navigation order is Browse shoes, My cart, Account, Login. There is no Login/Register tab bar.
 
-| Package | Purpose |
-| --- | --- |
-| `react` | Build components and manage form state |
-| `react-dom` | Display React in the browser |
-| `react-router-dom` | Navigate between pages |
-| `bootstrap` | Style forms, cards, navigation, and the grid |
-| `vite` | Run the development server and build the app |
-| `@vitejs/plugin-react` | Enable React support in Vite |
+## Structure and checks
 
-Package versions are recorded in `package.json`; exact installed versions are recorded in `package-lock.json`.
+- `src/api/`: shared JSON transport and API service wrappers.
+- `src/auth/`: cookie session state, form validation and safe login destinations.
+- `src/context/cartStore.js`: server-backed cart lifecycle, mutation lock and stale-response guards.
+- `src/data/backend.js`: response validation, authenticated identity and price totals.
+- `src/pages/`, `src/components/`: responsive pages and reusable cards/quantity controls.
 
-## Making simple changes
+```sh
+npm test
+npm run build
+```
 
-- Edit `src/data/shoes.js` to change products. Give each shoe a unique `id`, and keep `price` as a number. Sample prices use EUR.
-- Edit the files in `src/pages` to change page content.
-- Edit the files in `src/components` to change shared UI.
-
-## Manual checks
-
-- Open `/login`: email, password, and Login button should appear.
-- Submit an empty form or invalid email: the browser should prevent submission.
-- Submit `student@example.com` and any non-empty sample password: `/shoes` should open with a welcome message.
-- Check that all six cards display name, price, color, brand, and category.
-- Use the Navbar to move between pages.
-- Resize the browser: cards should stack on narrow screens and form multiple columns on wider screens.
-- Refresh `/shoes` and visit an unknown URL to check routing.
-- Run `npm run build` to check the production build.
-
-## Later backend integration
-
-The frontend and Java backend remain separate projects. Later, agree on endpoint URLs and JSON fields, then replace static product data with an API request and connect the login form to real authentication. The backend may need CORS configuration if it runs on a different origin.
-
-No API contract or authentication behavior is implemented yet. This skeleton follows the requirements described for this task; compare it with the full SRS when that document is available.
-
-When deploying, configure the web host to serve `index.html` for frontend routes such as `/shoes`, because this project uses `BrowserRouter`.
+Unit tests use injected HTTP responses. Live integration was also checked against a temporary copy of the supplied Java backend with an isolated H2 database: product loading, registration/login/session/account, cart add/increase/decrease/remove/reload, and logout. Browser checks cover login return navigation, the real catalogue/cart, quantity persistence on reload and selected totals. No real checkout or payment is supported.
